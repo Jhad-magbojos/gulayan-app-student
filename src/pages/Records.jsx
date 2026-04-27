@@ -21,16 +21,58 @@ function Records() {
   const observerTarget = useRef(null);
   const isInInitialMount = useRef(true);
 
-  const handleSearchPlants = async () => {
-    // TODO search from the the backend; in case that all records is not yet loaded
+  const handleSearchPlants = async (searchTerm) => {
+    try {
+      setIsLoading(true);
+      const response = await api.get('plants/search', {
+        params: { q: searchTerm }
+      });
+      setRecords(response.data);
+      setHasMore(false); // Disable pagination during search
+    } catch (error) {
+      console.error('Error searching records:', error);
+      toast.error('Failed to search records');
+    } finally {
+      setIsLoading(false);
+    }
   }
   const handleLoadRecords = async (page = 1, append = false) => {
-    //TODO: load the data from the database
-    //TODO: implement paginated data loading
+    try {
+      if (append) {
+        setIsLoadingMore(true);
+      } else {
+        setIsLoading(true);
+      }
+
+      const response = await api.get('plants', {
+        params: { page }
+      });
+
+      const { data, meta } = response.data;
+
+      if (append) {
+        setRecords(prev => [...prev, ...data]);
+      } else {
+        setRecords(data);
+      }
+
+      // Assuming Laravel pagination structure
+      setHasMore(meta.current_page < meta.last_page);
+      setCurrentPage(meta.current_page);
+
+    } catch (error) {
+      console.error('Error loading records:', error);
+      toast.error('Failed to load records');
+    } finally {
+      setIsLoading(false);
+      setIsLoadingMore(false);
+    }
   }
   const handleAddRecord = async (formData) => {
     try {
-      //TODO: make add new record functional
+      const response = await api.post('plants', formData);
+      // Add the new record to the list
+      setRecords(prev => [response.data, ...prev]);
       toast.success("New record saved.");
     } catch (error) {
       console.error(error);
@@ -41,7 +83,11 @@ function Records() {
   }
   const handleUpdateRecord = async (data) => {
     try {
-      //TODO make update record functional
+      const response = await api.put(`plants/${data.id}`, data);
+      // Update the record in the list
+      setRecords(prev => prev.map(record => 
+        record.id === data.id ? response.data : record
+      ));
       toast.success("Plant data updated.");
     } catch (error) {
       console.error(error);
@@ -111,8 +157,7 @@ function Records() {
       return;
     }
     if (searchTerm) {
-      setCurrentPage(1);
-      setHasMore(false);
+      handleSearchPlants(searchTerm);
     } else {
       setCurrentPage(1);
       setHasMore(true);
