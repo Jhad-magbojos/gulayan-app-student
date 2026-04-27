@@ -28,7 +28,7 @@ function Records() {
         params: { q: searchTerm }
       });
       setRecords(response.data);
-      setHasMore(false); // Disable pagination during search
+      setHasMore(false); // Disable pagination during search..
     } catch (error) {
       console.error('Error searching records:', error);
       toast.error('Failed to search records');
